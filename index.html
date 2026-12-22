@@ -1,0 +1,489 @@
+<!doctype html>
+<html lang="zh">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Origami Engine · Paper Workshop</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    :root {
+      --paper: #f6f4ee;
+      --ink: #262521;
+      --accent: #e44a21;
+      --line: #dcd9d0;
+    }
+    body {
+      margin: 0;
+      color: var(--ink);
+      background: var(--paper);
+      font:
+        14px/1.5 Arial,
+        'Microsoft YaHei',
+        sans-serif;
+    }
+    header,
+    .row,
+    .tabs,
+    .bar,
+    .tools,
+    .stat {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    header {
+      height: 76px;
+      justify-content: space-between;
+      padding: 0 3.4vw;
+      border-bottom: 1px solid var(--line);
+    }
+    .brand {
+      font: bold 22px Arial;
+      letter-spacing: -1.1px;
+    }
+    button,
+    a,
+    select {
+      font: inherit;
+      color: inherit;
+      cursor: pointer;
+      border: 1px solid var(--line);
+      background: #fff9;
+      padding: 10px 15px;
+      border-radius: 9px;
+      text-decoration: none;
+    }
+    button:hover,
+    a:hover {
+      background: #eae6db;
+    }
+    button:disabled {
+      opacity: 0.4;
+      cursor: default;
+    }
+    main {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 355px;
+      min-height: calc(100dvh - 76px);
+    }
+    #stage {
+      position: relative;
+      overflow: hidden;
+      min-height: 650px;
+      background:
+        radial-gradient(#dcd8ce 0.85px, transparent 1px) 0 0/20px 20px,
+        radial-gradient(ellipse, #faf9f4, #ebe9e1);
+    }
+    canvas {
+      display: block;
+      position: absolute;
+      inset: 0;
+      cursor: grab;
+      touch-action: none;
+    }
+    .tabs,
+    .tools,
+    .bar,
+    #badge,
+    #paper {
+      position: absolute;
+    }
+    .tabs {
+      top: 26px;
+      left: 30px;
+      padding: 4px;
+      border-radius: 12px;
+      gap: 0;
+      background: #e4e1d8;
+    }
+    .tabs button,
+    .tools button {
+      padding: 8px 16px;
+      font-weight: 600;
+      background: transparent;
+      border: 0;
+    }
+    .tabs .on {
+      background: #fff;
+      box-shadow: 0 1px 5px #241e1715;
+    }
+    .tools {
+      top: 26px;
+      right: 30px;
+      background: #ffffffe0;
+      gap: 0;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+    }
+    .tools button {
+      font: 20px Arial;
+      padding: 10px 13px;
+    }
+    .tools button:hover {
+      color: var(--accent);
+    }
+    #badge {
+      left: 32px;
+      top: 96px;
+      font: 11px/1.7 monospace;
+      letter-spacing: 1.6px;
+      color: #77746b;
+      pointer-events: none;
+    }
+    .bar {
+      bottom: 31px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 12px 18px 12px 12px;
+      border: 1px solid var(--line);
+      background: #fffc;
+      border-radius: 18px;
+      width: min(560px, 90%);
+      box-shadow: 0 6px 24px #3823060a;
+      white-space: nowrap;
+      gap: 15px;
+    }
+    #play {
+      background: var(--ink);
+      color: white;
+      border: 0;
+      border-radius: 50%;
+      width: 38px;
+      height: 38px;
+      padding: 0;
+      flex: none;
+    }
+    #progress {
+      font: 13px monospace;
+      width: 44px;
+      text-align: right;
+    }
+    input[type='range'] {
+      width: 100%;
+      min-width: 25px;
+      height: 5px;
+      accent-color: var(--accent);
+      cursor: pointer;
+      margin: 0;
+    }
+    aside {
+      padding: 25px 28px;
+      border-left: 1px solid var(--line);
+      background: #fbfaf6;
+    }
+    small {
+      font: bold 11px monospace;
+      letter-spacing: 1.8px;
+      color: var(--accent);
+    }
+    h1 {
+      font-size: 31px;
+      line-height: 1.15;
+      margin: 9px 0 21px;
+      letter-spacing: -1.3px;
+      overflow-wrap: anywhere;
+    }
+    .stat {
+      justify-content: space-between;
+      margin: 20px 0 12px;
+      font-weight: 600;
+    }
+    output {
+      font: 15px monospace;
+    }
+    #models {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    #models button {
+      padding: 9px 2px;
+      font-size: 12px;
+      line-height: 1.8;
+    }
+    #models svg {
+      display: block;
+      margin: auto;
+      width: 54px;
+      height: 52px;
+    }
+    #models .on {
+      border-color: var(--accent);
+      background: #fff1e6;
+      color: #b83a17;
+    }
+    #upload {
+      width: 100%;
+      margin: 10px 0 4px;
+      background: none;
+      border-style: dashed;
+    }
+    #upload:hover {
+      border-color: var(--accent);
+    }
+    #counts {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      margin: 24px 0 20px;
+      padding: 16px 0;
+      border-block: 1px solid var(--line);
+      color: #777168;
+      font-size: 12px;
+    }
+    strong {
+      display: block;
+      font-size: 23px;
+      line-height: 1.4;
+      color: var(--ink);
+      font-weight: 600;
+    }
+    #counts div + div {
+      border-left: 1px solid var(--line);
+      padding-left: 16px;
+    }
+    .primary,
+    #save {
+      font-weight: bold;
+      width: 100%;
+      padding: 13px;
+      margin-bottom: 9px;
+    }
+    .primary {
+      background: var(--accent);
+      color: #fff;
+      border: 0;
+    }
+    .primary:hover {
+      background: #c43811;
+    }
+    details {
+      margin: 12px 0;
+      font-size: 13px;
+      color: #625d54;
+    }
+    summary {
+      cursor: pointer;
+      font-weight: bold;
+    }
+    #note {
+      font-size: 12px;
+      color: #766c62;
+      line-height: 1.65;
+    }
+    #paper {
+      inset: 90px 15px 110px;
+      display: flex;
+      justify-content: center;
+    }
+    #paper svg {
+      background: white;
+      box-shadow: 0 10px 30px #3e2d161a;
+      height: 100%;
+      width: auto;
+      max-width: 100%;
+    }
+    #pages {
+      justify-content: center;
+      width: max-content;
+      padding: 9px 14px;
+    }
+    #status {
+      color: #bc3613;
+      font-size: 13px;
+    }
+    [hidden],
+    #printArea {
+      display: none !important;
+    }
+    @media (max-width: 850px) {
+      main {
+        display: block;
+      }
+      header {
+        height: 62px;
+      }
+      .brand {
+        font-size: 18px;
+      }
+      .brand svg {
+        width: 29px;
+      }
+      header a,
+      header button {
+        font-size: 12px;
+        padding: 7px 9px;
+      }
+      #stage {
+        height: 62dvh;
+        min-height: 445px;
+      }
+      aside {
+        border-left: 0;
+        border-top: 1px solid var(--line);
+        padding: 24px;
+      }
+      .tabs {
+        left: 12px;
+        top: 13px;
+      }
+      .tools {
+        top: 13px;
+        right: 12px;
+      }
+      .tabs button,
+      .tools button {
+        padding: 8px 10px;
+        font-size: 13px;
+      }
+      #badge {
+        top: 65px;
+        left: 16px;
+        font-size: 9px;
+      }
+      .bar {
+        bottom: 14px;
+        gap: 10px;
+        font-size: 12px;
+      }
+      #paper {
+        inset: 65px 5px 89px;
+      }
+      h1 {
+        font-size: 27px;
+      }
+    }
+    @page {
+      size: A4 portrait;
+      margin: 0;
+    }
+    @media print {
+      header,
+      main {
+        display: none !important;
+      }
+      body {
+        background: white;
+        print-color-adjust: exact;
+        -webkit-print-color-adjust: exact;
+      }
+      #printArea {
+        display: block !important;
+      }
+      #printArea svg {
+        display: block;
+        width: 210mm;
+        height: 296.9mm;
+        break-after: page;
+      }
+      #printArea svg:last-child {
+        break-after: auto;
+      }
+    }
+  </style>
+  <header>
+    <div class="brand row">
+      <svg width="39" height="39" viewBox="0 0 40 40">
+        <path fill="#ed5526" d="M1 2L20 13 39 2 34 26 20 39 6 26Z" />
+        <path fill="#982f1c" d="M1 2L20 13 6 26ZM20 39L20 13 34 26Z" />
+        <path fill="#ff9a45" d="M39 2L20 13 34 26Z" /></svg
+      >Origami Engine
+    </div>
+    <div class="row">
+      <button id="lang">EN</button
+      ><a href="https://github.com/sorenxuheng/origami-engine" target="_blank" rel="noopener"
+        >GitHub ↗</a
+      >
+    </div>
+  </header>
+  <main>
+    <div id="stage">
+      <canvas></canvas>
+      <div id="paper" hidden></div>
+      <div class="tabs">
+        <button id="model" class="on" data-en="3D model">立体模型</button
+        ><button id="net" data-en="A4 sheets">展开图</button>
+      </div>
+      <div id="badge">01 / VULPES</div>
+      <div class="tools">
+        <button id="minus" aria-label="Zoom out">−</button
+        ><button id="plus" aria-label="Zoom in">+</button
+        ><button id="home" aria-label="Reset view">↺</button>
+      </div>
+      <div class="bar" id="timeline">
+        <button id="play" aria-label="Play or pause">▶</button><span data-en="Flat">展开</span
+        ><input id="time" type="range" min="0" max="1000" value="1000" aria-label="Fold" /><span
+          data-en="Folded"
+          >折叠</span
+        ><span id="progress">100%</span>
+      </div>
+      <div class="bar" id="pages" hidden>
+        <button id="prev">←</button><output id="page"></output><button id="next">→</button>
+      </div>
+    </div>
+    <aside>
+      <small>MODEL LIBRARY</small>
+      <h1></h1>
+      <div id="models">
+        <button class="on">
+          <svg viewBox="0 0 64 64">
+            <path fill="#f87535" d="M6 3L32 19 58 3 62 35 32 60 2 35Z" />
+            <path fill="#bf401c" d="M6 3L21 23 10 31ZM58 3L43 23 54 31ZM32 19L44 32 32 55Z" />
+            <path fill="#ffdbac" d="M2 35L18 32 32 56 46 32 62 35 32 60Z" />
+            <path fill="#222" d="M12 29L25 35 20 35ZM52 29L39 35 44 35ZM26 51H38L32 57Z" /></svg
+          ><span data-en="Fox">灵狐</span>
+        </button>
+        <button>
+          <svg viewBox="0 0 64 64">
+            <path fill="#54b8ae" d="M32 2L60 25 49 45 32 62 7 36 5 21Z" />
+            <path fill="#206676" d="M32 62L18 30 43 29Z M5 21L18 30 7 36Z" />
+            <path fill="#a1e0ce" d="M32 2L43 29 18 30Z" />
+            <path fill="#348780" d="M43 29L60 25 32 62Z" /></svg
+          ><span data-en="Crystal">晶石</span>
+        </button>
+        <button>
+          <svg viewBox="0 0 64 64">
+            <path fill="#849bd4" d="M32 2L61 26 32 62 3 26Z" />
+            <path fill="#405685" d="M3 26L32 62 24 32 61 26Z" />
+            <path fill="#bdcbeb" d="M32 2L24 32 3 26Z" /></svg
+          ><span data-en="Octahedron">八面体</span>
+        </button>
+      </div>
+      <input type="file" id="file" accept=".obj" hidden />
+      <button id="upload" data-en="＋ Import OBJ">＋ 导入 OBJ 模型</button>
+      <div class="stat">
+        <span data-en="Longest dimension">成品最大尺寸</span><output id="mm"></output>
+      </div>
+      <input
+        type="range"
+        min="100"
+        max="220"
+        step="10"
+        value="180"
+        id="size"
+        aria-label="Size in mm"
+      />
+      <div id="counts"></div>
+      <div class="row" style="justify-content: space-between; margin-bottom: 12px">
+        <select id="find" aria-label="Seam"></select
+        ><label
+          ><input id="nums" type="checkbox" checked />
+          <span data-en="Print IDs">打印编号</span></label
+        >
+      </div>
+      <p id="status" role="status"></p>
+      <button id="print" class="primary" data-en="Print / Save PDF  ↗">
+        打印图纸 / 保存 PDF ↗
+      </button>
+      <button id="save" data-en="Download SVG  ↓">下载 SVG ↓</button>
+      <div id="note"></div>
+      <details>
+        <summary data-en="Assembly guide">制作与组装指南</summary>
+        <p id="guide"></p>
+      </details>
+    </aside>
+  </main>
+  <div id="printArea"></div>
+  <script src="skills/origami-engine/scripts/engine.js"></script>
+  <script src="studio.js"></script>
+</html>
