@@ -1,0 +1,4 @@
+interface:
+  display_name: "Origami Engine"
+  short_description: "Unfold low-poly meshes into printable A4 paper kits"
+  default_prompt: "Use $origami-engine to build a printable paper model and check its seams."
